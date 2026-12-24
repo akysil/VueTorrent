@@ -1,11 +1,11 @@
 import { useDebounceFn } from '@vueuse/core'
-import { computed } from 'vue'
+import { computed, MaybeRefOrGetter, toValue } from 'vue'
 import { ServerDirectoryFetcher, isDirEntry, isFileEntry } from './ServerDirectoryFetcher'
 import { useServerPathConfig } from './ServerPathConfig'
 import { comparators, hasTrailingSeparator, joinPath, nearestDirectory, stripTrailingSeparator } from '@/helpers'
 
-export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
-  const { path, entries, isLoading, load, reset } = fetcher
+export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher, valueIsDirectory: MaybeRefOrGetter<boolean> = false) {
+  const { path, entries, isLoading, error, load, reset } = fetcher
   const { separator } = useServerPathConfig()
 
   const directories = computed(() => {
@@ -39,10 +39,25 @@ export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
     return fetchDirContent(rawQuery)
   }
 
+  // A directory field holds the directory itself, often without a trailing
+  // separator (e.g. `/home/user`), so a pre-filled one suggests its own content.
+  async function showDirContent(value: string) {
+    updateDirContent.cancel()
+    if (toValue(valueIsDirectory) && nearestDirectory(value) && !hasTrailingSeparator(value)) {
+      const dirPath = value + separator.value
+      await load(dirPath)
+      // Not a directory (yet), e.g. a half-typed name: fall back to its siblings.
+      if (path.value !== dirPath || !error.value) return
+    }
+    return fetchDirContent(value)
+  }
+
   function confirmSelection(value: string): string {
     if (hasTrailingSeparator(value)) return value
 
-    if (!directories.value.has(value)) return value
+    // A directory is known from its parent's listing, or from being listed itself.
+    const isListedItself = path.value === value + separator.value && !isLoading.value && !error.value
+    if (!directories.value.has(value) && !isListedItself) return value
 
     // When a suggestion from `v-combobox` is selected (click/Enter) and it's a
     // directory, the user wants to browse into it -- make it into a directory
@@ -56,6 +71,7 @@ export function useServerPathTextBrowser(fetcher: ServerDirectoryFetcher) {
     isLoading,
     updateDirContent,
     updateDirContentNow,
+    showDirContent,
     confirmSelection,
   }
 }

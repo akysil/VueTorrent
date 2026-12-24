@@ -16,7 +16,7 @@ const modelValue = defineModel<string | undefined>({ required: true })
 
 const { t } = useI18nUtils()
 
-const { directories, files, isLoading, updateDirContent, updateDirContentNow, confirmSelection } = props.browser
+const { directories, files, isLoading, updateDirContent, updateDirContentNow, showDirContent, confirmSelection } = props.browser
 const filteredSortedItems = computed(() => sortPathSuggestions(modelValue.value ?? '', directories.value, files.value, props.historyItems))
 
 // `v-combobox`'s menu visibility is not made for constant updates (like the directory content fetches), so it is done manually.
@@ -29,7 +29,7 @@ watch(isFieldFocused, focused => {
   menuOpen.value = focused
 
   // Also fetch on focus (e.g. if the field is pre-filled).
-  if (focused) void updateDirContentNow(modelValue.value ?? '')
+  if (focused) void showDirContent(modelValue.value ?? '')
 })
 watch(hasAnythingToShow, show => {
   if (isFieldFocused.value && show) menuOpen.value = true

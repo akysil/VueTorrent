@@ -68,10 +68,13 @@ export function useServerPathVisualBrowserNavigation(initialPath: string | undef
   return { currentPath, canNavigate, navigateTo, navigate }
 }
 
-export function useServerPathVisualBrowser(initialPath: string | undefined, fetcher: ServerDirectoryFetcher) {
+export function useServerPathVisualBrowser(initialPath: string | undefined, fetcher: ServerDirectoryFetcher, initialPathIsDirectory = false, onParentFallback?: () => void) {
   const { separator, defaultRoot } = useServerPathConfig()
   const { entries, isLoading, error, load } = fetcher
-  const { currentPath, canNavigate, navigateTo: navigateToStack, navigate: navigateStack } = useServerPathVisualBrowserNavigation(initialPath, defaultRoot.value, separator.value)
+  // A directory field holds the directory itself, often without a trailing
+  // separator (e.g. `/home/user`): start inside it rather than in its parent.
+  const startPath = initialPathIsDirectory && initialPath ? withTrailingSeparator(initialPath, separator.value) : initialPath
+  const { currentPath, canNavigate, navigateTo: navigateToStack, navigate: navigateStack } = useServerPathVisualBrowserNavigation(startPath, defaultRoot.value, separator.value)
 
   // Navigate when user types a new path (a new directory).
   const debouncedNavigateToAndLoad = useDebounceFn(navigateToAndLoad, 500)
@@ -112,7 +115,14 @@ export function useServerPathVisualBrowser(initialPath: string | undefined, fetc
     else debouncedNavigateToAndLoad.cancel()
   })
 
-  void load(currentPath.value)
+  void load(currentPath.value).then(() => {
+    // That directory can't be listed (e.g. it doesn't exist yet): start in its parent after all.
+    if (!error.value || startPath === initialPath || currentPath.value !== startPath) return
+    onParentFallback?.()
+    currentPath.value = nearestDirectory(initialPath) || defaultRoot.value
+    syncTypedPath()
+    void load(currentPath.value)
+  })
 
   return {
     currentPath,

@@ -158,6 +158,7 @@ describe('ServerPathField.vue', () => {
 
     mountField(PathSelectionMode.DIRECTORY, '')
     textInput().element.focus()
+    await nextTick()
     await textInput().setValue('/home/user')
     await vi.advanceTimersByTimeAsync(500)
     await nextTick()
@@ -176,7 +177,7 @@ describe('ServerPathField.vue', () => {
   })
 
   test('focusing a pre-filled field (e.g. loaded from the backend) fetches and shows its suggestions', async () => {
-    getDirectoryContent.mockResolvedValueOnce(['/home/user', '/home/admin'])
+    getDirectoryContent.mockResolvedValueOnce(['/home/user/docs'])
 
     mountField(PathSelectionMode.DIRECTORY, '/home/user')
     textInput().element.focus()
@@ -185,10 +186,9 @@ describe('ServerPathField.vue', () => {
     await nextTick()
     await nextTick()
 
-    expect(getDirectoryContent).toHaveBeenCalledWith('/home/', DirectoryContentMode.ONLY_DIRECTORIES)
-    // only `/home/user` matches the filter against the current (unchanged) text -- same as
-    // if it had been typed out character by character; `/home/admin` is correctly excluded.
-    expect(listItemTexts()).toContain('/home/user')
+    // a directory field's value is the directory itself, so its own content is suggested
+    expect(getDirectoryContent).toHaveBeenCalledWith('/home/user/', DirectoryContentMode.ONLY_DIRECTORIES)
+    expect(listItemTexts()).toContain('/home/user/docs')
   })
 
   test('menu opens on focus', async () => {

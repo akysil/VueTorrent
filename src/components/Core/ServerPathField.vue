@@ -23,7 +23,7 @@ const dialogStore = useDialogStore()
 const historyStore = useHistoryStore()
 const historyItems = computed(() => historyStore.getHistory(props.historyKey))
 const fetcher = useServerDirectoryFetcher(() => props.mode)
-const browser = useServerPathTextBrowser(fetcher)
+const browser = useServerPathTextBrowser(fetcher, () => props.mode === PathSelectionMode.DIRECTORY)
 const inputRef = ref<InstanceType<typeof ServerPathFieldInput>>()
 
 function openExplorer() {

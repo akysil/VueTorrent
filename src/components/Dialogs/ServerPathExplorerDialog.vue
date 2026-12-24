@@ -28,7 +28,13 @@ const fetcher = useServerDirectoryFetcher(
   () => appStore.usesQbit52
 )
 const textBrowser = useServerPathTextBrowser(fetcher)
-const { currentPath, entries, isLoading, error, canNavigate, navigateTo, navigate, typedPath, submitTypedPath, separator } = useServerPathVisualBrowser(props.initialPath, fetcher)
+const isDirectoryField = props.mode === PathSelectionMode.DIRECTORY
+const { currentPath, entries, isLoading, error, canNavigate, navigateTo, navigate, typedPath, submitTypedPath, separator } = useServerPathVisualBrowser(
+  props.initialPath,
+  fetcher,
+  isDirectoryField,
+  () => (pendingSelectionPath = props.initialPath)
+)
 
 const typedPathInput = ref<InstanceType<typeof ServerPathFieldInput>>()
 
@@ -39,7 +45,7 @@ const selectedEntry = computed<FsEntry | null>(() => entries.value.find(e => e.n
 // When the path does not end with a `/` (e.g. `/home/user/file`), select the
 // last portion of the path (select `file` in this example) once the parent
 // directory is fetched.
-let pendingSelectionPath: string | undefined = props.initialPath
+let pendingSelectionPath: string | undefined = isDirectoryField ? undefined : props.initialPath
 watch(
   currentPath,
   () => {
